@@ -1,0 +1,8 @@
+node_modules/
+.env
+*.log
+*.zip
+data/dispatches.json
+data/confirmations.json
+.DS_Store
+Thumbs.db

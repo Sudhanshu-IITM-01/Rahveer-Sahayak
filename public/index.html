@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rahveer Sahayak — 112 AI Bystander Copilot (PoC)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .topbar {
+      max-width: 1180px;
+      margin: 0 auto 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+
+    .layout {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* Simulated Smartphone */
+    .phone {
+      background: #090d16;
+      border: 2px solid #334155;
+      border-radius: 28px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .phone-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .call-title { font-weight: 700; font-size: 1rem; }
+    .call-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .call-timer {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .call-timer.live {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .controls-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    label.small {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-call { background: var(--green); color: #052e16; flex: 1; }
+    .btn-end { background: var(--red); color: #fff; flex: 1; }
+    .btn-send { background: var(--accent); color: #082f49; }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      padding: 7px 10px;
+    }
+
+    .transcript-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      height: 310px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .empty-msg {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.5;
+      padding: 12px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .msg.bystander {
+      align-self: flex-end;
+      background: #0369a1;
+      color: #f0f9ff;
+    }
+    .msg .role {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .msg.bystander .role { color: #bae6fd; }
+
+    .quick-replies {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      background: #172554;
+      color: #bae6fd;
+      border: 1px solid #1d4ed8;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .voice-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Right Dashboard Cards */
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .pill-green { background: var(--green-soft); color: var(--green); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-red { background: var(--red-soft); color: var(--red); }
+    .pill-muted { background: var(--surface-2); color: var(--muted); }
+
+    .legal-card {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: linear-gradient(135deg, rgba(20, 83, 45, 0.35), var(--surface));
+    }
+    .legal-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .triage-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .triage-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .triage-item .k { font-size: 0.75rem; color: var(--muted); }
+    .triage-item .v { font-size: 0.92rem; font-weight: 700; margin-top: 4px; }
+
+    .guidance-box {
+      background: var(--surface-2);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .guidance-box.critical { border-left-color: var(--red); background: rgba(127, 29, 29, 0.25); }
+    .guidance-box.urgent { border-left-color: var(--amber); background: rgba(120, 53, 15, 0.25); }
+    .guidance-box.stable { border-left-color: var(--green); background: rgba(20, 83, 45, 0.25); }
+    .guidance-box h3 { margin: 0 0 8px; font-size: 0.95rem; }
+    .guidance-box ol {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .dispatch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+    .kv {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .kv .label { font-size: 0.72rem; color: var(--muted); }
+    .kv .val { font-weight: 600; margin-top: 2px; }
+
+    .cert-card {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: linear-gradient(135deg, rgba(12, 74, 110, 0.35), var(--surface));
+    }
+    .hidden { display: none; }
+    .toggle-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Rahveer Sahayak — Road Crash Bystander Copilot</h1>
+      <p>Good Samaritan Legal Assurance · Structured First-Aid Triage · Parallel 112 Dispatch</p>
+    </div>
+    <div class="badge">Backend-Driven State Machine (POST /call)</div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: Simulated Phone Call UI -->
+    <section class="phone" aria-label="Simulated Emergency Phone Call">
+      <div class="phone-header">
+        <div>
+          <div class="call-title">112 · Rahveer Sahayak</div>
+          <div class="call-sub" id="callStatusText">Ready to dial</div>
+        </div>
+        <div class="call-timer" id="callTimer">00:00</div>
+      </div>
+
+      <div class="controls-box">
+        <div>
+          <label class="small" for="locationPreset">Crash Location (for parallel 112 dispatch)</label>
+          <select id="locationPreset">
+            <option value='{"lat":12.9172,"lng":77.6229,"label":"Silk Board Junction, Outer Ring Road, Bengaluru"}'>
+              Silk Board Junction, Bengaluru (12.9172, 77.6229)
+            </option>
+            <option value='{"lat":28.4595,"lng":77.0266,"label":"NH-48 Hero Honda Chowk, Gurugram"}'>
+              NH-48 Hero Honda Chowk, Gurugram (28.4595, 77.0266)
+            </option>
+            <option value='{"lat":19.1136,"lng":72.8697,"label":"Western Express Highway, Andheri East, Mumbai"}'>
+              Western Express Highway, Mumbai (19.1136, 72.8697)
+            </option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button id="startCallBtn" class="btn-call">Call 112 Copilot</button>
+          <button id="endCallBtn" class="btn-end" disabled>End Call</button>
+        </div>
+
+        <div class="btn-row" style="justify-content: space-between; align-items: center;">
+          <label class="toggle-inline">
+            <input type="checkbox" id="ttsToggle" />
+            Speak prompts aloud (Browser TTS seam)
+          </label>
+          <button id="micBtn" class="btn-ghost hidden" type="button">Speak (Mic)</button>
+        </div>
+      </div>
+
+      <div class="transcript-box" id="transcriptBox">
+        <div class="empty-msg">
+          Press <strong>Call 112 Copilot</strong> to simulate witnessing a road crash and calling Rahveer Sahayak.
+        </div>
+      </div>
+
+      <div class="quick-replies" id="quickReplies"></div>
+
+      <form id="voiceForm" class="voice-input-row">
+        <input
+          id="transcriptInput"
+          type="text"
+          placeholder="Type simulated bystander voice response..."
+          disabled
+          autocomplete="off"
+        />
+        <button id="sendBtn" class="btn-send" type="submit" disabled>Send</button>
+      </form>
+    </section>
+
+    <!-- Right: Legal Assurance, Triage, Dispatch & Digital Confirmation -->
+    <section class="cards">
+      <div class="card legal-card">
+        <h2>
+          1. Good Samaritan Legal Protection
+          <span class="pill pill-green" id="legalStatus">Protected by Law</span>
+        </h2>
+        <div id="legalSummary" style="font-size: 0.88rem; color: #e2e8f0;">
+          Call to receive immediate legal assurance under Section 134A of India’s Motor Vehicles (Amendment) Act, 2019.
+        </div>
+        <ul class="legal-list" id="legalRights"></ul>
+      </div>
+
+      <div class="card">
+        <h2>
+          2. Live Triage &amp; First-Aid Guidance
+          <span class="pill pill-muted" id="triageStatePill">IDLE</span>
+        </h2>
+        <div class="triage-grid">
+          <div class="triage-item">
+            <div class="k">Conscious?</div>
+            <div class="v" id="valConscious">—</div>
+          </div>
+          <div class="triage-item">
+            <div class="k">Breathing?</div>
+            <div class="v" id="valBreathing">—</div>
+          </div>
+          <div class="triage-item">
+            <div class="k">Heavy Bleeding?</div>
+            <div class="v" id="valBleeding">—</div>
+          </div>
+        </div>
+        <div id="guidanceContainer" class="guidance-box">
+          <h3>Waiting for triage answers...</h3>
+          <ol id="guidanceSteps">
+            <li>Answer the copilot’s 3 quick questions to get step-by-step first-aid instructions.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          3. Parallel 112 Ambulance &amp; Hospital Alert
+          <span class="pill pill-muted" id="dispatchPill">STANDBY</span>
+        </h2>
+        <div id="dispatchEmpty" style="font-size: 0.86rem; color: var(--muted);">
+          Ambulance dispatch triggers automatically in parallel when the call begins.
+        </div>
+        <div id="dispatchGrid" class="dispatch-grid hidden">
+          <div class="kv">
+            <div class="label">112 ERSS Ticket ID</div>
+            <div class="val" id="dTicket">—</div>
+          </div>
+          <div class="kv">
+            <div class="label">Ambulance Unit &amp; ETA</div>
+            <div class="val" id="dEta">—</div>
+          </div>
+          <div class="kv">
+            <div class="label">Nearest Hospital Alerted</div>
+            <div class="val" id="dHospital">—</div>
+          </div>
+          <div class="kv">
+            <div class="label">Logged Crash Coordinates</div>
+            <div class="val" id="dCoords">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card cert-card hidden" id="confirmationCard">
+        <h2>
+          4. Post-Call Good Samaritan Digital Confirmation
+          <span class="pill pill-green">VERIFIED TIMESTAMP</span>
+        </h2>
+        <div class="dispatch-grid" style="margin-bottom: 10px;">
+          <div class="kv">
+            <div class="label">Confirmation ID</div>
+            <div class="val" id="cId">—</div>
+          </div>
+          <div class="kv">
+            <div class="label">Issued Timestamp (UTC)</div>
+            <div class="val" id="cTime">—</div>
+          </div>
+          <div class="kv">
+            <div class="label">Dispatch Reference</div>
+            <div class="val" id="cDispatch">—</div>
+          </div>
+          <div class="kv">
+            <div class="label">Legal Basis</div>
+            <div class="val" id="cLaw">—</div>
+          </div>
+        </div>
+        <p id="cNote" style="font-size: 0.84rem; color: #cbd5e1; margin: 0 0 10px;"></p>
+        <button id="downloadCertBtn" class="btn-ghost" type="button">Download Digital Confirmation (.json)</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const startCallBtn = document.getElementById('startCallBtn');
+    const endCallBtn = document.getElementById('endCallBtn');
+    const locationPreset = document.getElementById('locationPreset');
+    const transcriptBox = document.getElementById('transcriptBox');
+    const quickRepliesEl = document.getElementById('quickReplies');
+    const voiceForm = document.getElementById('voiceForm');
+    const transcriptInput = document.getElementById('transcriptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const callStatusText = document.getElementById('callStatusText');
+    const callTimerEl = document.getElementById('callTimer');
+    const ttsToggle = document.getElementById('ttsToggle');
+    const micBtn = document.getElementById('micBtn');
+
+    let currentCallId = null;
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    let latestConfirmation = null;
+
+    // Optional Browser SpeechRecognition seam for hands-free demo
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      micBtn.classList.remove('hidden');
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = false;
+      micBtn.addEventListener('click', () => {
+        if (!currentCallId) return;
+        micBtn.textContent = 'Listening...';
+        recognition.start();
+      });
+      recognition.onresult = (event) => {
+        micBtn.textContent = 'Speak (Mic)';
+        const spoken = event.results[0][0].transcript;
+        transcriptInput.value = spoken;
+        sendTurn(spoken);
+      };
+      recognition.onerror = () => {
+        micBtn.textContent = 'Speak (Mic)';
+      };
+    }
+
+    function speakPrompt(text) {
+      if (!ttsToggle.checked || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-IN';
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function startTimer() {
+      stopTimer();
+      secondsElapsed = 0;
+      callTimerEl.classList.add('live');
+      callTimerEl.textContent = '00:00';
+      timerInterval = setInterval(() => {
+        secondsElapsed += 1;
+        const m = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+        const s = String(secondsElapsed % 60).padStart(2, '0');
+        callTimerEl.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      callTimerEl.classList.remove('live');
+    }
+
+    function appendMessage(role, text) {
+      const empty = transcriptBox.querySelector('.empty-msg');
+      if (empty) empty.remove();
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      const label = document.createElement('span');
+      label.className = 'role';
+      label.textContent = role === 'assistant' ? 'Rahveer Sahayak' : 'Bystander';
+      const body = document.createElement('span');
+      body.textContent = text;
+      div.appendChild(label);
+      div.appendChild(body);
+      transcriptBox.appendChild(div);
+      transcriptBox.scrollTop = transcriptBox.scrollHeight;
+    }
+
+    function formatBool(v) {
+      if (v === true) return 'YES';
+      if (v === false) return 'NO';
+      return '—';
+    }
+
+    function renderResponse(data) {
+      currentCallId = data.callId;
+      callStatusText.textContent =
+        data.state === 'CALL_ENDED' ? `Ended · ${data.callId}` : `Connected · ${data.callId}`;
+
+      appendMessage('assistant', data.prompt);
+      speakPrompt(data.prompt);
+
+      // Legal assurance
+      if (data.legalAssurance) {
+        document.getElementById('legalSummary').textContent = data.legalAssurance.spokenSummary;
+        const ul = document.getElementById('legalRights');
+        ul.innerHTML = '';
+        data.legalAssurance.rights.forEach((r) => {
+          const li = document.createElement('li');
+          li.textContent = r;
+          ul.appendChild(li);
+        });
+      }
+
+      // Triage status
+      document.getElementById('triageStatePill').textContent = data.state;
+      if (data.triage) {
+        document.getElementById('valConscious').textContent = formatBool(data.triage.conscious);
+        document.getElementById('valBreathing').textContent = formatBool(data.triage.breathing);
+        document.getElementById('valBleeding').textContent = formatBool(data.triage.bleeding);
+      }
+
+      // First-aid guidance
+      if (data.firstAidGuidance) {
+        const box = document.getElementById('guidanceContainer');
+        box.className = 'guidance-box';
+        if (data.firstAidGuidance.priority === 'CRITICAL_CARDIAC_RESPIRATORY') box.classList.add('critical');
+        else if (data.firstAidGuidance.priority === 'URGENT_HEMORRHAGE') box.classList.add('urgent');
+        else box.classList.add('stable');
+
+        box.querySelector('h3').textContent = data.firstAidGuidance.headline;
+        const ol = document.getElementById('guidanceSteps');
+        ol.innerHTML = '';
+        data.firstAidGuidance.steps.forEach((step) => {
+          const li = document.createElement('li');
+          li.textContent = step;
+          ol.appendChild(li);
+        });
+      }
+
+      // Parallel Dispatch
+      if (data.dispatch) {
+        document.getElementById('dispatchEmpty').classList.add('hidden');
+        document.getElementById('dispatchGrid').classList.remove('hidden');
+        const pill = document.getElementById('dispatchPill');
+        pill.textContent = data.dispatch.priority || 'DISPATCHED';
+        pill.className = 'pill pill-amber';
+        document.getElementById('dTicket').textContent = data.dispatch.dispatchId;
+        document.getElementById('dEta').textContent = `${data.dispatch.ambulanceUnit} · ${data.dispatch.etaMinutes} mins`;
+        document.getElementById('dHospital').textContent = `${data.dispatch.nearestHospital.name} (${data.dispatch.nearestHospital.distanceKm} km)`;
+        document.getElementById('dCoords').textContent =
+          `${data.dispatch.crashLocation.lat}, ${data.dispatch.crashLocation.lng}`;
+      }
+
+      // Quick replies
+      quickRepliesEl.innerHTML = '';
+      (data.quickReplies || []).forEach((replyText) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = replyText;
+        btn.addEventListener('click', () => {
+          if (replyText.toLowerCase().includes('end call')) {
+            endCall();
+          } else {
+            sendTurn(replyText);
+          }
+        });
+        quickRepliesEl.appendChild(btn);
+      });
+
+      // Digital Confirmation
+      if (data.confirmation) {
+        latestConfirmation = data.confirmation;
+        document.getElementById('confirmationCard').classList.remove('hidden');
+        document.getElementById('cId').textContent = data.confirmation.confirmationId;
+        document.getElementById('cTime').textContent = data.confirmation.issuedAt;
+        document.getElementById('cDispatch').textContent = data.confirmation.dispatchId || 'N/A';
+        document.getElementById('cLaw').textContent = data.confirmation.legalBasis;
+        document.getElementById('cNote').textContent = data.confirmation.verificationNote;
+      }
+
+      if (data.state === 'CALL_ENDED') {
+        stopTimer();
+        transcriptInput.disabled = true;
+        sendBtn.disabled = true;
+        endCallBtn.disabled = true;
+        startCallBtn.disabled = false;
+        startCallBtn.textContent = 'Start New Call';
+      }
+    }
+
+    async function callBackend(payload) {
+      const res = await fetch('/call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    async function startCall() {
+      // Reset UI
+      transcriptBox.innerHTML = '';
+      quickRepliesEl.innerHTML = '';
+      document.getElementById('confirmationCard').classList.add('hidden');
+      document.getElementById('guidanceContainer').className = 'guidance-box';
+      document.getElementById('guidanceContainer').querySelector('h3').textContent = 'Waiting for triage answers...';
+      document.getElementById('guidanceSteps').innerHTML =
+        '<li>Answer the copilot’s 3 quick questions to get step-by-step first-aid instructions.</li>';
+
+      const loc = JSON.parse(locationPreset.value);
+      startCallBtn.disabled = true;
+      endCallBtn.disabled = false;
+      transcriptInput.disabled = false;
+      sendBtn.disabled = false;
+      startTimer();
+
+      const data = await callBackend({ action: 'start', location: loc });
+      renderResponse(data);
+      transcriptInput.focus();
+    }
+
+    async function sendTurn(text) {
+      const clean = String(text || '').trim();
+      if (!clean || !currentCallId) return;
+      appendMessage('bystander', clean);
+      transcriptInput.value = '';
+      const data = await callBackend({ callId: currentCallId, transcript: clean });
+      renderResponse(data);
+    }
+
+    async function endCall() {
+      if (!currentCallId) return;
+      const data = await callBackend({ callId: currentCallId, action: 'end' });
+      renderResponse(data);
+    }
+
+    startCallBtn.addEventListener('click', () => startCall().catch(alert));
+    endCallBtn.addEventListener('click', () => endCall().catch(alert));
+    voiceForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendTurn(transcriptInput.value).catch(alert);
+    });
+
+    document.getElementById('downloadCertBtn').addEventListener('click', () => {
+      if (!latestConfirmation) return;
+      const blob = new Blob([JSON.stringify(latestConfirmation, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${latestConfirmation.confirmationId}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

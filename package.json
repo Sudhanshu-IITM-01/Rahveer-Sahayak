@@ -1,0 +1,23 @@
+{
+  "name": "rahveer-sahayak",
+  "version": "1.0.0",
+  "description": "AI voice copilot proof-of-concept for bystanders at road crashes in India (Good Samaritan Law assurance, structured triage, parallel 112 dispatch, digital confirmation).",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/triage.test.js"
+  },
+  "keywords": [
+    "road-safety",
+    "hackathon",
+    "good-samaritan",
+    "emergency-triage",
+    "112",
+    "india"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

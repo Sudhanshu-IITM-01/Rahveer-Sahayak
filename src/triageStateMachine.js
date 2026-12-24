@@ -175,7 +175,13 @@ class TriageSessionManager {
     }
 
     // Handle explicit call end or already-ended session
-    if (action === 'end' || session.state === STATES.CALL_ENDED) {
+    if (session.state === STATES.CALL_ENDED && action !== 'start') {
+      return this._finalizeCall(
+        session,
+        'This call has already ended. Press "Start New Call" if you need live guidance again, or show your Good Samaritan confirmation below.'
+      );
+    }
+    if (action === 'end') {
       return this._finalizeCall(session, 'Thank you for stepping up as a Rahveer. Your digital Good Samaritan confirmation is ready below.');
     }
 
@@ -367,6 +373,12 @@ class TriageSessionManager {
           return {
             prompt:
               'Do NOT lift or peel off the soaked cloth—that breaks clots. Keep pressing firmly and layer a second clean cloth directly on top.',
+            firstAidGuidance: currentGuidance,
+          };
+        }
+        if (/\b(help|what do i do|what should i do|repeat|confused|panic)\b/i.test(cleanTranscript) && currentGuidance) {
+          return {
+            prompt: `Stay calm, I am with you. ${currentGuidance.spokenPrompt}`,
             firstAidGuidance: currentGuidance,
           };
         }

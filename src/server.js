@@ -84,6 +84,7 @@ function createApp({ dispatchLogPath, responder } = {}) {
           turnResult.triage.outcome
         );
         if (updatedDispatch) {
+          sessionManager.attachDispatch(turnResult.callId, updatedDispatch);
           turnResult.dispatch = updatedDispatch;
         }
       }

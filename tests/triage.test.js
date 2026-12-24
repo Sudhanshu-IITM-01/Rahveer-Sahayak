@@ -74,9 +74,10 @@ test('Branch 1: Bleeding victim receives hemorrhage control guidance, Good Samar
     assert.equal(logged[0].callId, turn1.callId);
     assert.equal(logged[0].priority, 'URGENT_HEMORRHAGE');
 
-    // Turn 5: End call -> timestamped Good Samaritan digital confirmation
+    // Turn 5: End call -> timestamped Good Samaritan digital confirmation & preserved dispatch priority
     const endTurn = await ctx.postCall({ callId: turn1.callId, action: 'end' });
     assert.equal(endTurn.state, STATES.CALL_ENDED);
+    assert.equal(endTurn.dispatch.priority, 'URGENT_HEMORRHAGE');
     assert.ok(endTurn.confirmation);
     assert.match(endTurn.confirmation.confirmationId, /^GS-/);
     assert.ok(Date.parse(endTurn.confirmation.issuedAt) > 0);

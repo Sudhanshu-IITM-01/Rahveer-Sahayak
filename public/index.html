@@ -383,7 +383,7 @@
             <input type="checkbox" id="ttsToggle" />
             Speak prompts aloud (Browser TTS seam)
           </label>
-          <button id="micBtn" class="btn-ghost hidden" type="button">Speak (Mic)</button>
+          <button id="micBtn" class="btn-ghost hidden" type="button" disabled>Speak (Mic)</button>
         </div>
       </div>
 
@@ -519,6 +519,7 @@
     const micBtn = document.getElementById('micBtn');
 
     let currentCallId = null;
+    let recognition = null;
     let timerInterval = null;
     let secondsElapsed = 0;
     let latestConfirmation = null;
@@ -527,16 +528,17 @@
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRecognition) {
       micBtn.classList.remove('hidden');
-      const recognition = new SpeechRecognition();
+      recognition = new SpeechRecognition();
       recognition.lang = 'en-IN';
       recognition.interimResults = false;
       micBtn.addEventListener('click', () => {
-        if (!currentCallId) return;
+        if (!currentCallId || micBtn.disabled) return;
         micBtn.textContent = 'Listening...';
         recognition.start();
       });
       recognition.onresult = (event) => {
         micBtn.textContent = 'Speak (Mic)';
+        if (!currentCallId) return;
         const spoken = event.results[0][0].transcript;
         transcriptInput.value = spoken;
         sendTurn(spoken);
@@ -686,11 +688,18 @@
 
       if (data.state === 'CALL_ENDED') {
         stopTimer();
+        currentCallId = null;
+        if (recognition) {
+          try { recognition.abort(); } catch (_) {}
+          micBtn.textContent = 'Speak (Mic)';
+        }
+        micBtn.disabled = true;
         transcriptInput.disabled = true;
         sendBtn.disabled = true;
         endCallBtn.disabled = true;
         startCallBtn.disabled = false;
         startCallBtn.textContent = 'Start New Call';
+        document.getElementById('confirmationCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
 
@@ -719,6 +728,7 @@
       const loc = JSON.parse(locationPreset.value);
       startCallBtn.disabled = true;
       endCallBtn.disabled = false;
+      micBtn.disabled = false;
       transcriptInput.disabled = false;
       sendBtn.disabled = false;
       startTimer();
@@ -730,7 +740,7 @@
 
     async function sendTurn(text) {
       const clean = String(text || '').trim();
-      if (!clean || !currentCallId) return;
+      if (!clean || !currentCallId || transcriptInput.disabled) return;
       appendMessage('bystander', clean);
       transcriptInput.value = '';
       const data = await callBackend({ callId: currentCallId, transcript: clean });

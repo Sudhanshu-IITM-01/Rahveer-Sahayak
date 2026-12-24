@@ -137,4 +137,3 @@ Verified test cases in `tests/triage.test.js` (`4 passed, 0 failed`):
 | **Shaurya Yadav** | Team Leader | Confirmed |
 | **Samentha Massey** | Team Member | Confirmed |
 | **Sudhanshu** | Team Member | Confirmed |
-| *[Teammate 4]* | Team Member | *Pending confirmation / fill in if needed* |
